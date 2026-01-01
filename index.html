@@ -1,0 +1,169 @@
+﻿<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hallyu Pulse Pro - Lightstick Edition</title>
+    
+    <style>
+        :root {
+            --primary: #ff0080;
+            --secondary: #7928ca;
+            --bg: #0b0b0b;
+            --card-bg: #161616;
+            --text: #ffffff;
+            --yt-red: #ff0000;
+        }
+        body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); color: var(--text); display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 15px; }
+        .card { background: var(--card-bg); width: 100%; max-width: 420px; padding: 25px; border-radius: 30px; border: 1px solid #2a2a2a; text-align: center; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); }
+        
+        .tag { display: inline-block; padding: 6px 14px; border-radius: 50px; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; margin-bottom: 20px; letter-spacing: 1px; background: linear-gradient(90deg, var(--primary), var(--secondary)); color: white; }
+
+
+        h2 { font-size: 1.8rem; margin: 10px 0; background: linear-gradient(to right, #ff0080, #bc4be3); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-weight: 800; }
+        #content { font-size: 0.95rem; color: #d1d1d6; line-height: 1.6; margin-bottom: 25px; min-height: 100px; transition: opacity 0.3s; }
+        
+        .button-group { display: flex; flex-direction: column; gap: 10px; }
+        button { border: none; width: 100%; padding: 16px; border-radius: 16px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: 0.3s active; }
+        
+        .btn-main { background: white; color: black; }
+        .btn-yt { background: var(--yt-red); color: white; text-decoration: none; font-size: 0.9rem; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn-share { background: #262626; color: #a1a1aa; font-size: 0.8rem; margin-top: 5px; }
+        
+        button:active { transform: scale(0.96); }
+        .loader { border: 3px solid #222; border-top: 3px solid var(--primary); border-radius: 50%; width: 35px; height: 35px; animation: spin 0.8s linear infinite; display: none; margin: 20px auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        .artist-img { width: 100%; border-radius: 20px; margin-bottom: 15px; object-fit: cover; height: 220px; box-shadow: 0 10px 15px rgba(0,0,0,0.3); border: 1px solid #333; }
+        .lightstick-img { width: 80%; max-width: 180px; height: auto; border-radius: 15px; margin: 15px auto 20px auto; display: block; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+    </style>
+</head>
+<body>
+
+
+<div class="card">
+    <div id="badge" class="tag">Hallyu Discover</div>
+    <h2 id="title">Bereit?</h2>
+    <div id="loader" class="loader"></div>
+    <div id="image-container"></div>
+    <div id="content">Entdecke die Welt von K-Pop und K-Drama.</div>
+    
+    <div class="button-group">
+        <button class="btn-main" id="nextBtn" onclick="fetchHallyu()">Nächster Hallyu-Moment ✨</button>
+        <a id="ytBtn" class="btn-yt" target="_blank" style="display: none;">
+            <span>▶</span> Musikvideos ansehen
+        </a>
+        <button class="btn-share" id="shareBtn" onclick="shareFact()" style="display: none;">📤 Teilen</button>
+    </div>
+</div>
+
+
+<script>
+    const wikiTopics = [
+        "BTS", "Blackpink", "Twice_(Musikgruppe)", "NewJeans", "Stray_Kids", 
+        "K-Pop", "Hallyu", "EXO_(Band)", "Red_Velvet_(Band)", "IU_(Sängerin)", 
+        "Seventeen_(Band)", "Enhypen", "Le_Sserafim", "Ive_(Musikgruppe)", 
+        "Itzy", "Aespa_(Musikgruppe)", "Tomorrow_X_Together", "Ateez",
+        "G_Idle", "Mamamoo", "2NE1", "Girls’_Generation", "Monsta_X", "NCT_(Band)",
+        "Shinee", "Super_Junior", "Big_Bang_(Band)", "Winner_(Band)", "TXT_(Band)",
+        "Fromis_9", "Oh_My_Girl", "Loona", "Dreamcatcher_(Band)"
+    ];
+
+
+    const lightsticks = [
+        { group: "BTS", name: "ARMY Bomb", img: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/Lightstick_BTS.png/250px-Lightstick_BTS.png" },
+        { group: "Blackpink", name: "Hammer Bong", img: "https://kpopmerchonline.com/cdn/shop/products/YG-Blackpink-Official-Light-Stick-V2-limited-edition-HallyuKart-1_1024x.jpg?v=1661448896" },
+        { group: "Twice", name: "Candy Bong Z", img: "https://kpopmerchonline.com/cdn/shop/products/TWICE-OFFICIAL-LIGHT-STICK-CANDYBONG-Z-HallyuKart-1_1024x.jpg?v=1661448995" },
+        { group: "EXO", name: "Pharaoh Bong", img: "https://kpopmerchonline.com/cdn/shop/products/EXO-Official-Lightstick-Ver-3.0-HallyuKart-1_1024x.jpg?v=1661449615" },
+        { group: "Red Velvet", name: "Kimman Bong", img: "https://kpopmerchonline.com/cdn/shop/products/Red-Velvet-Official-Lightstick-HallyuKart-1_1024x.jpg?v=1661449909" },
+        { group: "Seventeen", name: "Carat Bong", img: "https://kpopmerchonline.com/cdn/shop/products/Seventeen-Official-Lightstick-Ver-2-HallyuKart-1_1024x.jpg?v=1661448777" },
+        { group: "Stray Kids", name: "Nachimbong", img: "https://kpopmerchonline.com/cdn/shop/products/Stray-Kids-Official-Lightstick-HallyuKart-1_1024x.jpg?v=1661449033" },
+        { group: "ATEEZ", name: "Lightiny", img: "https://kpopmerchonline.com/cdn/shop/products/ATEEZ-Official-Light-Stick-HallyuKart-1_1024x.jpg?v=1661449072" },
+        { group: "(G)I-DLE", name: "Neverland", img: "https://kpopmerchonline.com/cdn/shop/products/G-IDLE-Official-Light-Stick-HallyuKart-1_1024x.jpg?v=1661449179" },
+        { group: "ITZY", name: "Ring Light", img: "https://kpopmerchonline.com/cdn/shop/products/ITZY-Official-Light-Ring-HallyuKart-1_1024x.jpg?v=1661449271" },
+        { group: "NewJeans", name: "Binky Bong", img: "https://kpopmerchonline.com/cdn/shop/products/NewJeans-Official-Light-Stick-HallyuKart-1_1024x.jpg?v=1678841443" },
+        { group: "LE SSERAFIM", name: "FIMBONG", img: "https://kpopmerchonline.com/cdn/shop/files/LE-SSERAFIM-OFFICIAL-LIGHTSTICK-HallyuKart-1_1024x.jpg?v=1686737526" }
+    ];
+
+
+    async function fetchHallyu() {
+        const content = document.getElementById('content');
+        const title = document.getElementById('title');
+        const loader = document.getElementById('loader');
+        const imgCont = document.getElementById('image-container');
+        const btn = document.getElementById('nextBtn');
+        const ytBtn = document.getElementById('ytBtn');
+        const shareBtn = document.getElementById('shareBtn');
+        const badge = document.getElementById('badge');
+
+
+        content.style.opacity = '0';
+        imgCont.innerHTML = '';
+        loader.style.display = 'block';
+        btn.disabled = true;
+        ytBtn.style.display = 'none';
+        shareBtn.style.display = 'none';
+
+
+        // 50% Chance für Lightstick, 50% für Wikipedia-Fakt
+        const mode = Math.random() < 0.5 ? 'lightstick' : 'wiki';
+
+
+        if (mode === 'lightstick') {
+            const randomLightstick = lightsticks[Math.floor(Math.random() * lightsticks.length)];
+            title.innerText = randomLightstick.group;
+            content.innerText = `Der Lightstick von ${randomLightstick.group} heißt '${randomLightstick.name}'.`;
+            imgCont.innerHTML = `<img src="${randomLightstick.img}" class="lightstick-img" alt="${randomLightstick.name} Lightstick">`;
+            
+            const searchQuery = encodeURIComponent(randomLightstick.group + " official music video");
+            ytBtn.href = `https://www.youtube.com/results?search_query=${searchQuery}`;
+            ytBtn.style.display = 'flex';
+            shareBtn.style.display = 'block';
+            badge.innerText = "Lightstick";
+        } else {
+            const randomTopic = wikiTopics[Math.floor(Math.random() * wikiTopics.length)];
+            try {
+                const res = await fetch(`https://de.wikipedia.org/api/rest_v1/page/summary/${randomTopic}`);
+                const data = await res.json();
+
+
+                title.innerText = data.title;
+                content.innerText = data.extract;
+                
+                if (data.thumbnail) {
+                    imgCont.innerHTML = `<img src="${data.thumbnail.source}" class="artist-img" alt="Artist">`;
+                }
+
+
+                const searchQuery = encodeURIComponent(data.title + " Kpop Music Video");
+                ytBtn.href = `https://www.youtube.com/results?search_query=${searchQuery}`;
+                ytBtn.style.display = 'flex';
+                shareBtn.style.display = 'block';
+                badge.innerText = "Hallyu Discover";
+            } catch (e) {
+                content.innerText = "Netzwerkfehler oder Inhalt nicht verfügbar. Bitte versuche es erneut.";
+            }
+        }
+
+
+        loader.style.display = 'none';
+        content.style.opacity = '1';
+        btn.disabled = false;
+    }
+
+
+    function shareFact() {
+        const titleText = document.getElementById('title').innerText;
+        const text = document.getElementById('content').innerText;
+        if (navigator.share) {
+            navigator.share({
+                title: 'Hallyu Pulse',
+                text: `K-Pop Moment von ${titleText}: ${text}`
+            });
+        }
+    }
+</script>
+
+
+</body>
+</html>
